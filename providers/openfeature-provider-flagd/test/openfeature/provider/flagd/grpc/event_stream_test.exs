@@ -7,9 +7,9 @@ defmodule OpenFeature.Provider.Flagd.GRPC.EventStreamTest do
   setup :set_mimic_global
   setup :verify_on_exit!
 
-  alias Flagd.Evaluation.V1.EventStreamRequest
-  alias Flagd.Evaluation.V1.EventStreamResponse
-  alias Flagd.Evaluation.V1.Service.Stub
+  alias Flagd.Evaluation.V2.EventStreamRequest
+  alias Flagd.Evaluation.V2.EventStreamResponse
+  alias Flagd.Evaluation.V2.Service.Stub
   alias OpenFeature.EventEmitter
   alias OpenFeature.Provider.Flagd.GRPC, as: FlagdGRPC
   alias Protobuf.JSON.Decode

@@ -68,8 +68,8 @@ defmodule Mix.Tasks.Proto.Gen do
 
   defp buf_urls do
     [
-      {"https://buf.build/open-feature/flagd/raw/main/-/flagd/evaluation/v1/evaluation.proto",
-       "priv/protos/evaluation/v1/evaluation.proto"},
+      {"https://buf.build/open-feature/flagd/raw/main/-/flagd/evaluation/v2/evaluation.proto",
+       "priv/protos/evaluation/v2/evaluation.proto"},
       {"https://buf.build/open-feature/flagd/raw/main/-/flagd/sync/v1/sync.proto", "priv/protos/sync/v1/sync.proto"}
     ]
   end

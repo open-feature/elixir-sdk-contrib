@@ -7,30 +7,15 @@
  */
 syntax = "proto3";
 
-package flagd.evaluation.v1;
+package flagd.evaluation.v2;
 
 import "google/protobuf/struct.proto";
 
-option csharp_namespace = "OpenFeature.Flagd.Grpc.Evaluation";
-option go_package = "flagd/evaluation/v1";
-option java_package = "dev.openfeature.flagd.grpc.evaluation";
-option php_namespace = "OpenFeature\\Providers\\Flagd\\Schema\\Grpc\\Evaluation";
-option ruby_package = "OpenFeature::Flagd::Provider::Grpc::Evaluation";
-
-// Request body for bulk flag evaluation, used by the ResolveAll rpc.
-message ResolveAllRequest {
-  // Object structure describing the EvaluationContext used in the flag evaluation, see https://openfeature.dev/docs/reference/concepts/evaluation-context
-  google.protobuf.Struct context = 1;
-}
-
-// Response body for bulk flag evaluation, used by the ResolveAll rpc.
-message ResolveAllResponse {
-  // Object structure describing the evaluated flags for the provided context.
-  map<string, AnyFlag> flags = 1;
-
-  // Metadata for the bulk evaluation
-  google.protobuf.Struct metadata = 2;
-}
+option csharp_namespace = "OpenFeature.Flagd.Grpc.Evaluation.V2";
+option go_package = "flagd/evaluation/v2";
+option java_package = "dev.openfeature.flagd.grpc.evaluation.v2";
+option php_namespace = "OpenFeature\\Providers\\Flagd\\Schema\\Grpc\\Evaluation\\V2";
+option ruby_package = "OpenFeature::Flagd::Provider::Grpc::Evaluation::V2";
 
 // A variant type flag response.
 message AnyFlag {
@@ -38,7 +23,7 @@ message AnyFlag {
   string reason = 1;
 
   // The variant name of the returned flag value.
-  string variant = 2;
+  optional string variant = 2;
 
   // The response value of the boolean flag evaluation, will be unset in the case of error.
   oneof value {
@@ -64,13 +49,13 @@ message ResolveBooleanRequest {
 // Response body for boolean flag evaluation. used by the ResolveBoolean rpc.
 message ResolveBooleanResponse {
   // The response value of the boolean flag evaluation, will be unset in the case of error.
-  bool value = 1;
+  optional bool value = 1;
 
   // The reason for the given return value, see https://openfeature.dev/docs/specification/types#resolution-details
   string reason = 2;
 
   // The variant name of the returned flag value.
-  string variant = 3;
+  optional string variant = 3;
 
   // Metadata for this evaluation
   google.protobuf.Struct metadata = 4;
@@ -88,13 +73,13 @@ message ResolveStringRequest {
 // Response body for string flag evaluation. used by the ResolveString rpc.
 message ResolveStringResponse {
   // The response value of the string flag evaluation, will be unset in the case of error.
-  string value = 1;
+  optional string value = 1;
 
   // The reason for the given return value, see https://openfeature.dev/docs/specification/types#resolution-details
   string reason = 2;
 
   // The variant name of the returned flag value.
-  string variant = 3;
+  optional string variant = 3;
 
   // Metadata for this evaluation
   google.protobuf.Struct metadata = 4;
@@ -112,13 +97,13 @@ message ResolveFloatRequest {
 // Response body for float flag evaluation. used by the ResolveFloat rpc.
 message ResolveFloatResponse {
   // The response value of the float flag evaluation, will be empty in the case of error.
-  double value = 1;
+  optional double value = 1;
 
   // The reason for the given return value, see https://openfeature.dev/docs/specification/types#resolution-details
   string reason = 2;
 
   // The variant name of the returned flag value.
-  string variant = 3;
+  optional string variant = 3;
 
   // Metadata for this evaluation
   google.protobuf.Struct metadata = 4;
@@ -136,13 +121,13 @@ message ResolveIntRequest {
 // Response body for int flag evaluation. used by the ResolveInt rpc.
 message ResolveIntResponse {
   // The response value of the int flag evaluation, will be unset in the case of error.
-  int64 value = 1;
+  optional int64 value = 1;
 
   // The reason for the given return value, see https://openfeature.dev/docs/specification/types#resolution-details
   string reason = 2;
 
   // The variant name of the returned flag value.
-  string variant = 3;
+  optional string variant = 3;
 
   // Metadata for this evaluation
   google.protobuf.Struct metadata = 4;
@@ -162,13 +147,13 @@ message ResolveObjectResponse {
   // The response value of the object flag evaluation, will be unset in the case of error.
   //
   // NOTE: This structure will need to be decoded from google/protobuf/struct.proto before it is returned to the SDK
-  google.protobuf.Struct value = 1;
+  optional google.protobuf.Struct value = 1;
 
   // The reason for the given return value, see https://openfeature.dev/docs/specification/types#resolution-details
   string reason = 2;
 
   // The variant name of the returned flag value.
-  string variant = 3;
+  optional string variant = 3;
 
   // Metadata for this evaluation
   google.protobuf.Struct metadata = 4;
@@ -189,7 +174,6 @@ message EventStreamRequest {}
 
 // Service defines the exposed rpcs of flagd
 service Service {
-  rpc ResolveAll(ResolveAllRequest) returns (ResolveAllResponse) {}
   rpc ResolveBoolean(ResolveBooleanRequest) returns (ResolveBooleanResponse) {}
   rpc ResolveString(ResolveStringRequest) returns (ResolveStringResponse) {}
   rpc ResolveFloat(ResolveFloatRequest) returns (ResolveFloatResponse) {}

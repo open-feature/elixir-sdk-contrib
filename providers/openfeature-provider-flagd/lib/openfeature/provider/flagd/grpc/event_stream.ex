@@ -37,8 +37,8 @@ defmodule OpenFeature.Provider.Flagd.GRPC.EventStream do
   use GenServer
   require Logger
 
-  alias Flagd.Evaluation.V1.EventStreamRequest
-  alias Flagd.Evaluation.V1.Service.Stub
+  alias Flagd.Evaluation.V2.EventStreamRequest
+  alias Flagd.Evaluation.V2.Service.Stub
   alias OpenFeature.Client
   alias OpenFeature.EventEmitter
   alias OpenFeature.Provider.Flagd.GRPC, as: FlagdGRPC
