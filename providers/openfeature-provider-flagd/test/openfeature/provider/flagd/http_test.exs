@@ -252,6 +252,37 @@ defmodule OpenFeature.Provider.Flagd.HTTPTest do
     assert result.flag_metadata == nil
   end
 
+  test "falls back to the code default when v2 omits value", %{provider: provider} do
+    expect(Req.Request, :run_request, fn _req ->
+      {%Req.Request{}, %Req.Response{status: 200, body: %{"reason" => "DEFAULT"}}}
+    end)
+
+    {:ok, provider} = FlagdHTTP.initialize(provider, "test", %{})
+
+    assert {:ok, result} =
+             FlagdHTTP.resolve_boolean_value(provider, "defaulted", true, %{})
+
+    assert result.value == true
+    assert result.variant == nil
+    assert result.reason == :default
+  end
+
+  test "uses the v2 integer RPC for integer number defaults", %{provider: provider} do
+    expect(Req.Request, :run_request, fn req ->
+      assert req.url.path == "/flagd.evaluation.v2.Service/ResolveInt"
+
+      {req,
+       %Req.Response{
+         status: 200,
+         body: %{"value" => 7, "variant" => "default", "reason" => "STATIC"}
+       }}
+    end)
+
+    {:ok, provider} = FlagdHTTP.initialize(provider, "test", %{})
+    assert {:ok, result} = FlagdHTTP.resolve_number_value(provider, "count", 0, %{})
+    assert result.value == 7
+  end
+
   test "handles invalid JSON body gracefully", %{provider: provider} do
     expect(Req.Request, :run_request, fn _req ->
       raise Jason.DecodeError, data: "<html></html>", position: 0, token: "<"
