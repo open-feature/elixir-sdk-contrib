@@ -10,7 +10,7 @@ defmodule OpenFeature.Provider.Flagd.GRPC do
 
   @behaviour OpenFeature.Provider
 
-  alias Flagd.Evaluation.V1, as: Eval
+  alias Flagd.Evaluation.V2, as: Eval
   alias Google.Protobuf.Struct
   alias OpenFeature.Provider.Flagd.Reason
   alias OpenFeature.ResolutionDetails
@@ -110,11 +110,11 @@ defmodule OpenFeature.Provider.Flagd.GRPC do
           default :: boolean,
           context :: any()
         ) :: OpenFeature.Provider.result()
-  def resolve_boolean_value(provider, key, _default, context) do
+  def resolve_boolean_value(provider, key, default, context) do
     request = %Eval.ResolveBooleanRequest{flag_key: key, context: to_protobuf_struct(context)}
 
     case Eval.Service.Stub.resolve_boolean(provider.channel, request) do
-      {:ok, %Eval.ResolveBooleanResponse{} = res} -> {:ok, to_result(res)}
+      {:ok, %Eval.ResolveBooleanResponse{} = res} -> {:ok, to_result(res, default)}
       {:error, _} -> {:error, :flag_not_found}
     end
   end
@@ -126,11 +126,11 @@ defmodule OpenFeature.Provider.Flagd.GRPC do
           default :: String.t(),
           context :: any()
         ) :: OpenFeature.Provider.result()
-  def resolve_string_value(provider, key, _default, context) do
+  def resolve_string_value(provider, key, default, context) do
     request = %Eval.ResolveStringRequest{flag_key: key, context: to_protobuf_struct(context)}
 
     case Eval.Service.Stub.resolve_string(provider.channel, request) do
-      {:ok, %Eval.ResolveStringResponse{} = res} -> {:ok, to_result(res)}
+      {:ok, %Eval.ResolveStringResponse{} = res} -> {:ok, to_result(res, default)}
       {:error, _} -> {:error, :flag_not_found}
     end
   end
@@ -151,7 +151,7 @@ defmodule OpenFeature.Provider.Flagd.GRPC do
       end
 
     case apply(Eval.Service.Stub, fun, [provider.channel, request]) do
-      {:ok, res} -> {:ok, to_result(res)}
+      {:ok, res} -> {:ok, to_result(res, default)}
       {:error, _} -> {:error, :flag_not_found}
     end
   end
@@ -163,11 +163,11 @@ defmodule OpenFeature.Provider.Flagd.GRPC do
           default :: map,
           context :: any()
         ) :: OpenFeature.Provider.result()
-  def resolve_map_value(provider, key, _default, context) do
+  def resolve_map_value(provider, key, default, context) do
     request = %Eval.ResolveObjectRequest{flag_key: key, context: to_protobuf_struct(context)}
 
     case Eval.Service.Stub.resolve_object(provider.channel, request) do
-      {:ok, %Eval.ResolveObjectResponse{} = res} -> {:ok, to_result(res)}
+      {:ok, %Eval.ResolveObjectResponse{} = res} -> {:ok, to_result(res, default)}
       {:error, _} -> {:error, :flag_not_found}
     end
   end
@@ -200,14 +200,18 @@ defmodule OpenFeature.Provider.Flagd.GRPC do
 
   defp grpc_connection_opts(_provider), do: []
 
-  defp to_result(res) do
+  defp to_result(res, default) do
     %ResolutionDetails{
-      value: decode_struct_value(res.value),
+      value: decode_response_value(res.value, default),
       variant: res.variant,
       reason: Reason.to_reason(res.reason),
       flag_metadata: decode_struct_value(res.metadata)
     }
   end
+
+  defp decode_response_value(nil, default), do: default
+  defp decode_response_value(%Struct{} = struct, _default), do: Encode.encodable(struct, nil)
+  defp decode_response_value(value, _default), do: value
 
   defp decode_struct_value(%Struct{} = struct), do: Encode.encodable(struct, nil)
   defp decode_struct_value(val), do: val

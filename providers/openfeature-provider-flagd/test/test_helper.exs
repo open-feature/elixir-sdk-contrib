@@ -7,7 +7,7 @@ Mimic.copy(Req.Request)
 # For gRPC tests
 Mimic.copy(GRPC.Stub)
 Mimic.copy(GRPC.Credential)
-Mimic.copy(Flagd.Evaluation.V1.Service.Stub)
+Mimic.copy(Flagd.Evaluation.V2.Service.Stub)
 Mimic.copy(OpenFeature.EventEmitter)
 Mimic.copy(Protobuf.JSON.Encode)
 

@@ -7,12 +7,12 @@ defmodule OpenFeature.Provider.Flagd.GRPCTest do
   setup :set_mimic_global
   setup :verify_on_exit!
 
-  alias Flagd.Evaluation.V1.ResolveBooleanResponse
-  alias Flagd.Evaluation.V1.ResolveFloatResponse
-  alias Flagd.Evaluation.V1.ResolveIntResponse
-  alias Flagd.Evaluation.V1.ResolveObjectResponse
-  alias Flagd.Evaluation.V1.ResolveStringResponse
-  alias Flagd.Evaluation.V1.Service.Stub
+  alias Flagd.Evaluation.V2.ResolveBooleanResponse
+  alias Flagd.Evaluation.V2.ResolveFloatResponse
+  alias Flagd.Evaluation.V2.ResolveIntResponse
+  alias Flagd.Evaluation.V2.ResolveObjectResponse
+  alias Flagd.Evaluation.V2.ResolveStringResponse
+  alias Flagd.Evaluation.V2.Service.Stub
   alias OpenFeature.Provider.Flagd.GRPC, as: FlagdGRPC
   alias Protobuf.JSON.Encode
 
@@ -231,6 +231,23 @@ defmodule OpenFeature.Provider.Flagd.GRPCTest do
 
     test_context = %{"env" => "prod", "user" => "alice"}
     assert {:ok, _} = FlagdGRPC.resolve_boolean_value(provider, "test-flag", false, test_context)
+  end
+
+  test "falls back to the code default when v2 omits value and variant", %{provider: provider} do
+    expect(GRPC.Stub, :connect, fn _target, _opts -> {:ok, :channel} end)
+
+    expect(Stub, :resolve_string, fn :channel, _req ->
+      {:ok, %ResolveStringResponse{reason: "DEFAULT"}}
+    end)
+
+    {:ok, provider} = FlagdGRPC.initialize(provider, "test", %{})
+
+    assert {:ok, result} =
+             FlagdGRPC.resolve_string_value(provider, "defaulted", "fallback", %{})
+
+    assert result.value == "fallback"
+    assert result.variant == nil
+    assert result.reason == :default
   end
 
   test "properly handles TLS configuration with cacertfile" do

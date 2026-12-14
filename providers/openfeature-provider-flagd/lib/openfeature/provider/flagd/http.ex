@@ -99,8 +99,8 @@ defmodule OpenFeature.Provider.Flagd.HTTP do
           default :: boolean,
           context :: any()
         ) :: OpenFeature.Provider.result()
-  def resolve_boolean_value(provider, key, _default, context) do
-    request(provider, key, context, "ResolveBoolean")
+  def resolve_boolean_value(provider, key, default, context) do
+    request(provider, key, context, default, "ResolveBoolean")
   end
 
   @impl true
@@ -110,8 +110,8 @@ defmodule OpenFeature.Provider.Flagd.HTTP do
           default :: String.t(),
           context :: any()
         ) :: OpenFeature.Provider.result()
-  def resolve_string_value(provider, key, _default, context) do
-    request(provider, key, context, "ResolveString")
+  def resolve_string_value(provider, key, default, context) do
+    request(provider, key, context, default, "ResolveString")
   end
 
   @impl true
@@ -121,8 +121,9 @@ defmodule OpenFeature.Provider.Flagd.HTTP do
           default :: number,
           context :: any()
         ) :: OpenFeature.Provider.result()
-  def resolve_number_value(provider, key, _default, context) do
-    request(provider, key, context, "ResolveNumber")
+  def resolve_number_value(provider, key, default, context) do
+    method = if is_integer(default), do: "ResolveInt", else: "ResolveFloat"
+    request(provider, key, context, default, method)
   end
 
   @impl true
@@ -132,8 +133,8 @@ defmodule OpenFeature.Provider.Flagd.HTTP do
           default :: map,
           context :: any()
         ) :: OpenFeature.Provider.result()
-  def resolve_map_value(provider, key, _default, context) do
-    request(provider, key, context, "ResolveObject")
+  def resolve_map_value(provider, key, default, context) do
+    request(provider, key, context, default, "ResolveObject")
   end
 
   defp build_req(%__MODULE__{scheme: scheme, host: host, port: port}, req_opts) do
@@ -149,10 +150,10 @@ defmodule OpenFeature.Provider.Flagd.HTTP do
     )
   end
 
-  defp request(provider, key, context, method_name) do
+  defp request(provider, key, context, default, method_name) do
     case encode_payload(key, context) do
       {:ok, json_body} ->
-        do_request(provider, method_name, json_body)
+        do_request(provider, method_name, json_body, default)
 
       {:error, error} ->
         {:error, :unexpected_error, error}
@@ -164,35 +165,43 @@ defmodule OpenFeature.Provider.Flagd.HTTP do
     Jason.encode(payload)
   end
 
-  defp do_request(provider, method_name, json_body) do
-    service = "flagd.evaluation.v1.Service"
+  defp do_request(provider, method_name, json_body, default) do
+    service = "flagd.evaluation.v2.Service"
     method_path = "/#{service}/#{method_name}"
 
     provider.req
     |> Req.merge(url: method_path, body: json_body)
     |> Req.Request.run_request()
-    |> parse_result()
+    |> parse_result(default)
   rescue
     e -> {:error, :unexpected_error, e}
   end
 
-  defp parse_result({_req, %Req.Response{status: 200, body: body}}) do
+  defp parse_result({_req, %Req.Response{status: 200, body: body}}, default) do
     {:ok,
      %ResolutionDetails{
-       value: body["value"],
+       value: response_value(body, default),
        variant: body["variant"],
        reason: Reason.to_reason(body["reason"]),
        flag_metadata: body["flagMetadata"]
      }}
   end
 
-  defp parse_result({_req, %Req.Response{body: body}}) do
+  defp parse_result({_req, %Req.Response{body: body}}, _default) do
     message = body["message"] || "Unknown error"
     code = body["code"] || "general"
 
     case code do
       "not_found" -> {:error, :flag_not_found}
       _ -> {:error, :unexpected_error, %RuntimeError{message: "[#{code}] #{message}"}}
+    end
+  end
+
+  defp response_value(body, default) do
+    case Map.fetch(body, "value") do
+      :error -> default
+      {:ok, nil} -> default
+      {:ok, value} -> value
     end
   end
 end
